@@ -60,7 +60,7 @@ export function LicensesPage() {
         <button
           type="button"
           onClick={() => setEditing(license)}
-          className="rounded-lg px-3 py-1.5 text-sm font-semibold text-brand hover:bg-red-50"
+          className="rounded-lg px-3 py-1.5 text-sm font-semibold text-brand hover:bg-brand-soft"
         >
           Gestionar
         </button>
@@ -77,7 +77,7 @@ export function LicensesPage() {
       />
 
       <div className={cardClass}>
-        <div className="flex flex-col gap-3 border-b border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center lg:justify-between">
           <SearchInput
             value={list.search}
             onChange={list.setSearch}

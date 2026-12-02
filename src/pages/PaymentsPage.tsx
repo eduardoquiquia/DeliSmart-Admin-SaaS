@@ -49,7 +49,7 @@ export function PaymentsPage() {
       />
 
       <div className={cardClass}>
-        <div className="border-b border-slate-200 p-4">
+        <div className="border-b border-slate-100 p-4">
           <SearchInput
             value={list.search}
             onChange={list.setSearch}

@@ -1,15 +1,16 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import type { Role } from '../../lib/types'
-import { CardIcon, ChartIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, KeyIcon, SettingsIcon, StoreIcon } from '../ui/Icons'
+import { BagIcon, CardIcon, ChartIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, KeyIcon, SettingsIcon, StoreIcon } from '../ui/Icons'
 import { Logo, LogoMark } from '../ui/Logo'
 
 const NAV_ITEMS: Record<Role, { to: string; label: string; Icon: typeof ChartIcon }[]> = {
   superusuario: [
     { to: '/dashboard', label: 'Dashboard', Icon: ChartIcon },
-    { to: '/tenants', label: 'Restaurantes', Icon: StoreIcon },
-    { to: '/licencias', label: 'Licencias y Suscripciones', Icon: KeyIcon },
-    { to: '/pagos', label: 'Pagos / Stripe', Icon: CardIcon },
+    { to: '/tenants', label: 'Clientes', Icon: StoreIcon },
+    { to: '/planes', label: 'Planes', Icon: BagIcon },
+    { to: '/licencias', label: 'Suscripciones', Icon: KeyIcon },
+    { to: '/pagos', label: 'Pagos', Icon: CardIcon },
     { to: '/configuracion', label: 'Configuración', Icon: SettingsIcon },
   ],
   cliente: [{ to: '/mi-plan', label: 'Mi Plan', Icon: CardIcon }],
@@ -30,11 +31,11 @@ export function Sidebar({ collapsed, mobileOpen, onToggle, onCloseMobile }: Side
     <>
       {mobileOpen && <div className="fixed inset-0 z-30 bg-slate-900/55 lg:hidden" onClick={onCloseMobile} />}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform lg:sticky lg:top-0 lg:h-svh lg:translate-x-0 lg:transition-[width] ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-white transition-transform lg:sticky lg:top-0 lg:h-svh lg:translate-x-0 lg:transition-[width] ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         } ${collapsed ? 'lg:w-20' : 'lg:w-64'}`}
       >
-        <div className={`flex h-16 items-center border-b border-slate-200 px-5 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}>
+        <div className={`flex h-20 items-center px-6 ${collapsed ? 'lg:justify-center lg:px-0' : ''}`}>
           <span className={collapsed ? 'lg:hidden' : ''}>
             <Logo />
           </span>
@@ -43,13 +44,13 @@ export function Sidebar({ collapsed, mobileOpen, onToggle, onCloseMobile }: Side
             type="button"
             onClick={onCloseMobile}
             aria-label="Cerrar menú"
-            className="ml-auto rounded-lg p-1 text-slate-500 hover:bg-slate-100 lg:hidden"
+            className="ml-auto rounded-lg p-1 text-slate-500 hover:bg-canvas lg:hidden"
           >
             <CloseIcon />
           </button>
         </div>
 
-        <nav aria-label="Principal" className="flex-1 space-y-1 p-3">
+        <nav aria-label="Principal" className="flex-1 space-y-1.5 px-4 py-4">
           {items.map(({ to, label, Icon }) => (
             <NavLink
               key={to}
@@ -57,9 +58,9 @@ export function Sidebar({ collapsed, mobileOpen, onToggle, onCloseMobile }: Side
               title={collapsed ? label : undefined}
               onClick={onCloseMobile}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+                `flex items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-semibold transition-colors ${
                   collapsed ? 'lg:justify-center lg:px-0' : ''
-                } ${isActive ? 'bg-red-50 text-brand' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`
+                } ${isActive ? 'bg-brand text-white shadow-md shadow-brand/20' : 'text-slate-600 hover:bg-canvas hover:text-slate-900'}`
               }
             >
               <Icon className="size-5 shrink-0" />
@@ -68,13 +69,13 @@ export function Sidebar({ collapsed, mobileOpen, onToggle, onCloseMobile }: Side
           ))}
         </nav>
 
-        <div className="hidden border-t border-slate-200 p-3 lg:block">
+        <div className="hidden p-4 lg:block">
           <button
             type="button"
             onClick={onToggle}
             aria-label={collapsed ? 'Expandir menú' : 'Replegar menú'}
             aria-expanded={!collapsed}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-100 ${
+            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-400 hover:bg-canvas hover:text-slate-700 ${
               collapsed ? 'justify-center px-0' : ''
             }`}
           >

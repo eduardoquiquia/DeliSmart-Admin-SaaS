@@ -25,3 +25,10 @@ export function initials(name: string) {
     .map((word) => word[0]?.toUpperCase() ?? '')
     .join('')
 }
+
+const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+
+/** "2026-11" a "Nov". */
+export function monthLabel(month: string) {
+  return MONTHS[Number(month.slice(5, 7)) - 1] ?? month
+}

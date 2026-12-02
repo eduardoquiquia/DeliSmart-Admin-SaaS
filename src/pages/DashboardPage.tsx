@@ -1,20 +1,21 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { AreaChart, BarChart } from '../components/ui/Charts'
 import { DataTable, type Column } from '../components/ui/DataTable'
-import { AlertIcon, BagIcon, CardIcon, StoreIcon, TrendUpIcon } from '../components/ui/Icons'
+import { AlertIcon, ArrowRightIcon, BagIcon, CardIcon, StoreIcon, TrendUpIcon } from '../components/ui/Icons'
 import { PageHeader } from '../components/ui/PageHeader'
 import { QueryBoundary } from '../components/ui/QueryBoundary'
 import { Badge, StatusBadge } from '../components/ui/StatusBadge'
-import { cardClass } from '../components/ui/styles'
-import { formatDate, formatDateTime, formatMoney, tenantUrl } from '../lib/format'
-import { useMetrics } from '../lib/queries'
+import { cardClass, cardTitleClass, primaryButtonClass } from '../components/ui/styles'
+import { formatDate, formatDateTime, formatMoney, monthLabel, tenantUrl } from '../lib/format'
+import { useMetrics, usePlans } from '../lib/queries'
 import type { License, Metrics, Payment, Tenant } from '../lib/types'
 
 const CRITICAL_DAYS = 3
 
 const TONES = {
-  neutral: 'bg-slate-100 text-slate-600',
-  brand: 'bg-red-50 text-brand',
+  neutral: 'bg-canvas text-slate-600',
+  brand: 'bg-brand-soft text-brand',
   success: 'bg-emerald-50 text-emerald-600',
   warning: 'bg-amber-50 text-amber-600',
 }
@@ -29,13 +30,13 @@ type StatCardProps = {
 
 function StatCard({ label, value, note, icon, tone = 'neutral' }: StatCardProps) {
   return (
-    <article className={`p-5 ${cardClass}`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm text-slate-500">{label}</p>
-        <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${TONES[tone]}`}>{icon}</span>
+    <article className={`flex items-center gap-4 p-5 ${cardClass}`}>
+      <span className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${TONES[tone]}`}>{icon}</span>
+      <div className="min-w-0">
+        <p className="font-heading text-2xl font-extrabold tracking-tight text-slate-900">{value}</p>
+        <p className="text-sm font-medium text-slate-600">{label}</p>
+        <p className="truncate text-xs text-slate-400">{note}</p>
       </div>
-      <p className="mt-2 font-heading text-3xl font-extrabold tracking-tight text-slate-900">{value}</p>
-      <p className="mt-1 text-xs text-slate-500">{note}</p>
     </article>
   )
 }
@@ -45,42 +46,44 @@ function expiringTone(licenses: License[]) {
   return licenses.some((license) => license.dias_restantes <= CRITICAL_DAYS) ? 'brand' : 'warning'
 }
 
-const RECENT_COLUMNS: Column<Tenant>[] = [
-  {
-    header: 'Restaurante',
-    cell: (tenant) => (
-      <>
-        <span className="block font-semibold text-slate-900">{tenant.nombre}</span>
-        <a
-          href={tenantUrl(tenant.subdominio)}
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs font-medium text-brand hover:text-brand-dark"
-        >
-          {tenant.subdominio}
-        </a>
-      </>
-    ),
-  },
-  { header: 'Plan', cell: (tenant) => <span className="capitalize">{tenant.licencia?.plan ?? tenant.plan_id}</span> },
-  {
-    header: 'Licencia',
-    cell: (tenant) =>
-      tenant.licencia ? (
+function recentColumns(planName: (code: string) => string): Column<Tenant>[] {
+  return [
+    {
+      header: 'Cliente',
+      cell: (tenant) => (
         <>
-          <StatusBadge status={tenant.licencia.estado} />
-          <span className="mt-1 block text-xs text-slate-500">Vence {formatDate(tenant.licencia.fecha_vencimiento)}</span>
+          <span className="block font-semibold text-slate-900">{tenant.nombre}</span>
+          <a
+            href={tenantUrl(tenant.subdominio)}
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-medium text-brand hover:text-brand-dark"
+          >
+            {tenant.subdominio}
+          </a>
         </>
-      ) : (
-        'Sin licencia'
       ),
-  },
-  { header: 'Estado', cell: (tenant) => <StatusBadge status={tenant.estado} /> },
-]
+    },
+    { header: 'Plan', cell: (tenant) => planName(tenant.licencia?.plan ?? tenant.plan_id) },
+    {
+      header: 'Licencia',
+      cell: (tenant) =>
+        tenant.licencia ? (
+          <>
+            <StatusBadge status={tenant.licencia.estado} />
+            <span className="mt-1 block text-xs text-slate-500">Vence {formatDate(tenant.licencia.fecha_vencimiento)}</span>
+          </>
+        ) : (
+          'Sin licencia'
+        ),
+    },
+    { header: 'Estado', cell: (tenant) => <StatusBadge status={tenant.estado} /> },
+  ]
+}
 
 const PAYMENT_COLUMNS: Column<Payment>[] = [
   {
-    header: 'Restaurante',
+    header: 'Cliente',
     cell: (payment) => (
       <>
         <span className="block font-semibold text-slate-900">{payment.restaurante_nombre}</span>
@@ -119,96 +122,151 @@ function ExpiringList({ licenses }: { licenses: License[] }) {
   )
 }
 
+function CardHeader({ title, to, action }: { title: string; to: string; action: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-6 pt-6 pb-3">
+      <h2 className={cardTitleClass}>{title}</h2>
+      <Link to={to} className="text-sm font-semibold text-brand hover:text-brand-dark">
+        {action}
+      </Link>
+    </div>
+  )
+}
+
 function DashboardContent({ metrics }: { metrics: Metrics }) {
+  const plans = usePlans()
+  const planName = (code: string) => plans.data?.find((plan) => plan.codigo === code)?.nombre ?? code
   const expiring = metrics.licencias_por_vencer
+  const income = (metrics.ingresos_mensuales ?? []).map((row) => ({ label: monthLabel(row.mes), value: Number(row.valor) }))
+  const signups = (metrics.altas_mensuales ?? []).map((row) => ({ label: monthLabel(row.mes), value: row.valor }))
+  const byPlan = metrics.restaurantes_por_plan ?? []
+  const totalByPlan = byPlan.reduce((sum, row) => sum + row.total, 0)
 
   return (
     <>
-      <section aria-label="Indicadores principales" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section
+        aria-label="Ingresos"
+        className={`grid gap-6 p-6 lg:grid-cols-[1.3fr_1fr_1fr_auto] lg:items-center ${cardClass}`}
+      >
+        <div>
+          <p className="text-sm text-slate-500">Total de ingresos</p>
+          <p className="mt-1 font-heading text-4xl font-extrabold tracking-tight text-brand">
+            {formatMoney(metrics.ingresos_totales)}
+          </p>
+        </div>
+        <div className="lg:border-l lg:border-slate-100 lg:pl-6">
+          <p className="text-sm font-semibold text-emerald-600">MRR</p>
+          <p className="mt-1 text-xl font-bold text-slate-900">{formatMoney(metrics.mrr)}</p>
+          <p className="text-xs text-slate-500">Suscripciones vigentes al mes</p>
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-brand">Cancelación</p>
+          <p className="mt-1 text-xl font-bold text-slate-900">{metrics.ratio_cancelacion}%</p>
+          <p className="text-xs text-slate-500">Sobre las licencias del mes</p>
+        </div>
+        <Link to="/pagos" className={primaryButtonClass}>
+          Ver pagos <ArrowRightIcon />
+        </Link>
+      </section>
+
+      <section aria-label="Indicadores principales" className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Total ingresos"
-          value={formatMoney(metrics.ingresos_totales)}
-          note="Pagos confirmados por Stripe"
-          icon={<CardIcon />}
-          tone="brand"
-        />
-        <StatCard
-          label="Restaurantes activos"
+          label="Clientes activos"
           value={metrics.restaurantes_activos}
-          note={`${metrics.nuevas_suscripciones_mes} nuevas suscripciones este mes`}
+          note={`${metrics.nuevas_suscripciones_mes} nuevos este mes`}
           icon={<StoreIcon />}
           tone="success"
         />
         <StatCard
-          label="Licencias por vencer"
+          label="Por vencer"
           value={expiring.length}
           note="En los próximos 7 días"
           icon={<AlertIcon />}
           tone={expiringTone(expiring)}
         />
+        <StatCard label="Planes" value={byPlan.length} note="En el catálogo" icon={<BagIcon />} tone="brand" />
         <StatCard
           label="Pedidos globales"
-          value={metrics.pedidos_globales ?? 'Sin datos'}
-          note="Pendiente de conectar con restaurantes"
-          icon={<BagIcon />}
-        />
-      </section>
-
-      <section aria-label="Indicadores de suscripción" className="mt-4 grid gap-4 sm:grid-cols-2">
-        <StatCard
-          label="Ingresos mensuales recurrentes (MRR)"
-          value={formatMoney(metrics.mrr)}
-          note="Suscripciones vigentes en su equivalente mensual"
-          icon={<TrendUpIcon />}
-          tone="success"
-        />
-        <StatCard
-          label="Ratio de cancelación"
-          value={`${metrics.ratio_cancelacion}%`}
-          note="Cancelaciones sobre las licencias vigentes al inicio del mes"
-          icon={<TrendUpIcon className="size-5 -scale-y-100" />}
+          value={metrics.pedidos_globales ?? '—'}
+          note="Desde los paneles de pollería"
+          icon={<CardIcon />}
         />
       </section>
 
       <section className="mt-6 grid gap-6 xl:grid-cols-3">
-        <div className={`min-w-0 xl:col-span-2 ${cardClass}`}>
-          <div className="flex items-center justify-between gap-4 px-6 py-4">
-            <h2 className="text-base font-bold text-slate-900">Últimos restaurantes por Stripe</h2>
-            <Link to="/tenants" className="text-sm font-semibold text-brand hover:text-brand-dark">
-              Ver todos
-            </Link>
+        <div className={`min-w-0 p-6 xl:col-span-2 ${cardClass}`}>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className={cardTitleClass}>Ingresos por mes</h2>
+              <p className="text-xs text-slate-500">Pagos confirmados por Stripe, últimos 6 meses</p>
+            </div>
+            <TrendUpIcon className="size-5 text-brand" />
           </div>
-          <DataTable
-            columns={RECENT_COLUMNS}
-            rows={metrics.ultimos_restaurantes}
-            rowKey={(tenant) => tenant.id}
-            emptyMessage="Aún no hay restaurantes registrados por Stripe."
-          />
+          <div className="mt-4">
+            <AreaChart points={income} label="Ingresos por mes" format={(value) => formatMoney(value)} />
+          </div>
         </div>
-        <div className={`min-w-0 ${cardClass}`}>
-          <div className="flex items-center justify-between gap-4 px-6 py-4">
-            <h2 className="text-base font-bold text-slate-900">Por vencer</h2>
-            <Link to="/licencias" className="text-sm font-semibold text-brand hover:text-brand-dark">
-              Gestionar
-            </Link>
+
+        <div className="rounded-2xl bg-brand p-6 text-white shadow-lg shadow-brand/20">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold">Clientes por plan</h2>
+            <span className="font-heading text-3xl font-extrabold">{totalByPlan}</span>
           </div>
-          <ExpiringList licenses={expiring} />
+          <ul className="mt-5 divide-y divide-white/20">
+            {byPlan.map((row) => (
+              <li key={row.plan} className="flex items-center justify-between py-3 text-sm">
+                <span>
+                  {row.nombre}
+                  {totalByPlan > 0 && (
+                    <span className="text-white/70"> ({Math.round((row.total / totalByPlan) * 100)}%)</span>
+                  )}
+                </span>
+                <span className="font-bold">{row.total}</span>
+              </li>
+            ))}
+          </ul>
+          <Link
+            to="/planes"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-white"
+          >
+            Gestionar planes <ArrowRightIcon />
+          </Link>
         </div>
       </section>
 
-      <section className={`mt-6 ${cardClass}`}>
-        <div className="flex items-center justify-between gap-4 px-6 py-4">
-          <h2 className="text-base font-bold text-slate-900">Últimos pagos</h2>
-          <Link to="/pagos" className="text-sm font-semibold text-brand hover:text-brand-dark">
-            Ver todos
-          </Link>
+      <section className="mt-6 grid gap-6 xl:grid-cols-3">
+        <div className={`min-w-0 p-6 ${cardClass}`}>
+          <h2 className={cardTitleClass}>Nuevas suscripciones</h2>
+          <p className="text-xs text-slate-500">Licencias iniciadas por mes</p>
+          <div className="mt-4">
+            <BarChart points={signups} label="Nuevas suscripciones por mes" />
+          </div>
         </div>
-        <DataTable
-          columns={PAYMENT_COLUMNS}
-          rows={metrics.ultimos_pagos}
-          rowKey={(payment) => payment.id}
-          emptyMessage="Aún no hay pagos registrados."
-        />
+        <div className={`min-w-0 xl:col-span-2 ${cardClass}`}>
+          <CardHeader title="Últimos clientes" to="/tenants" action="Ver todos" />
+          <DataTable
+            columns={recentColumns(planName)}
+            rows={metrics.ultimos_restaurantes}
+            rowKey={(tenant) => tenant.id}
+            emptyMessage="Aún no hay clientes registrados."
+          />
+        </div>
+      </section>
+
+      <section className="mt-6 grid gap-6 xl:grid-cols-3">
+        <div className={`min-w-0 ${cardClass}`}>
+          <CardHeader title="Por vencer" to="/licencias" action="Gestionar" />
+          <ExpiringList licenses={expiring} />
+        </div>
+        <div className={`min-w-0 xl:col-span-2 ${cardClass}`}>
+          <CardHeader title="Últimos pagos" to="/pagos" action="Ver todos" />
+          <DataTable
+            columns={PAYMENT_COLUMNS}
+            rows={metrics.ultimos_pagos}
+            rowKey={(payment) => payment.id}
+            emptyMessage="Aún no hay pagos registrados."
+          />
+        </div>
       </section>
     </>
   )
@@ -218,13 +276,13 @@ export function DashboardPage() {
   const metrics = useMetrics()
   return (
     <>
-      <PageHeader eyebrow="Analíticas globales" title="Dashboard" subtitle="El estado de toda la plataforma DeliSmart." />
+      <PageHeader eyebrow="Dashboard" title="Dashboard" subtitle="El estado de toda la plataforma DeliSmart." />
       <QueryBoundary
         query={metrics}
         skeleton={
-          <div aria-label="Cargando" className="grid animate-pulse gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div aria-label="Cargando" className="grid animate-pulse gap-6 sm:grid-cols-2 xl:grid-cols-4">
             {[0, 1, 2, 3].map((card) => (
-              <div key={card} className="h-36 rounded-2xl bg-slate-200/60" />
+              <div key={card} className="h-28 rounded-2xl bg-white/70" />
             ))}
           </div>
         }

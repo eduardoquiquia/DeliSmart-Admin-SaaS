@@ -48,7 +48,7 @@ export function SettingsPage() {
             {(data) => (
               <div className="grid gap-4 p-6 md:grid-cols-3">
                 {data.map((plan) => (
-                  <article key={plan.id} className="rounded-xl border border-slate-200 p-4">
+                  <article key={plan.id} className="rounded-xl border border-slate-100 p-4">
                     <h3 className="font-bold text-slate-900">{plan.nombre}</h3>
                     <p className="mt-2 font-heading text-2xl font-extrabold tracking-tight text-slate-900">
                       {formatMoney(plan.precio_mensual)}

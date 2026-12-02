@@ -27,7 +27,7 @@ export function TenantModal({ tenant, onClose }: TenantModalProps) {
 
   return (
     <Modal title={tenant.nombre} subtitle={`Registrado el ${formatDate(tenant.fecha_creacion)}`} onClose={onClose}>
-      <dl className="grid grid-cols-2 gap-3 rounded-lg bg-slate-100 p-3 text-sm">
+      <dl className="grid grid-cols-2 gap-3 rounded-xl bg-canvas p-3 text-sm">
         <div>
           <dt className="text-xs text-slate-500">Estado</dt>
           <dd className="mt-1">

@@ -19,7 +19,7 @@ export function SearchInput({ value, onChange, label, placeholder }: SearchInput
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-9 text-sm text-slate-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+        className="w-full rounded-xl border border-slate-100 bg-white py-2.5 pr-3 pl-9 text-sm text-slate-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
       />
     </label>
   )
@@ -59,10 +59,10 @@ type PaginationProps = {
 
 export function Pagination({ page, count, onChange }: PaginationProps) {
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE))
-  const buttonClass = 'rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-40'
+  const buttonClass = 'rounded-lg border border-slate-100 p-2 text-slate-600 hover:bg-canvas disabled:opacity-40'
 
   return (
-    <div className="flex items-center justify-between gap-4 border-t border-slate-200 px-6 py-3 text-sm text-slate-500">
+    <div className="flex items-center justify-between gap-4 border-t border-slate-100 px-6 py-3 text-sm text-slate-500">
       <span>
         {count} {count === 1 ? 'resultado' : 'resultados'}
       </span>

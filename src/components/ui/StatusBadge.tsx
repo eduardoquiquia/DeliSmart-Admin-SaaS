@@ -2,7 +2,7 @@ import type { LicenseStatus, TenantStatus } from '../../lib/types'
 
 const STYLES = {
   green: 'bg-emerald-50 text-emerald-700',
-  red: 'bg-red-50 text-brand-dark',
+  red: 'bg-brand-soft text-brand-dark',
   amber: 'bg-amber-50 text-amber-700',
   gray: 'bg-slate-100 text-slate-600',
 }
