@@ -7,7 +7,8 @@ export type Page<T> = {
 
 export type TenantStatus = 'activo' | 'suspendido' | 'pendiente'
 export type LicenseStatus = 'activa' | 'vencida' | 'cancelada'
-export type PlanId = 'expreso' | 'pro' | 'cadenas'
+/** Código del plan (expreso, pro, cadenas o los que cree el superusuario). */
+export type PlanId = string
 
 export type Tenant = {
   id: number
@@ -25,6 +26,8 @@ export type Tenant = {
     plan: PlanId
     estado: LicenseStatus
     fecha_vencimiento: string
+    cancelar_al_vencer: boolean
+    con_stripe: boolean
   } | null
 }
 
@@ -41,6 +44,7 @@ export type License = {
   estado: LicenseStatus
   fecha_cancelacion: string | null
   stripe_subscription_id: string
+  cancelar_al_vencer: boolean
 }
 
 export type Payment = {
@@ -64,13 +68,36 @@ export type Metrics = {
   licencias_por_vencer: License[]
   ultimos_restaurantes: Tenant[]
   ultimos_pagos: Payment[]
+  ingresos_mensuales: { mes: string; valor: string | number }[]
+  altas_mensuales: { mes: string; valor: number }[]
+  restaurantes_por_plan: { plan: PlanId; nombre: string; total: number }[]
 }
 
 export type Plan = {
-  id: PlanId
+  id: number
+  codigo: PlanId
   nombre: string
+  descripcion: string
   precio_mensual: string
   precio_anual: string
+  descuento_anual: number
+  caracteristicas: string[]
+  activo: boolean
+  destacado: boolean
+  orden: number
+  suscriptores: number
+}
+
+export type PlanInput = Omit<Plan, 'id' | 'precio_anual' | 'suscriptores'>
+
+export type BillingCycle = 'monthly' | 'annual'
+
+export type TenantDetail = {
+  restaurante: Tenant
+  dueno: { nombre: string; email: string; activo: boolean; ultimo_acceso: string | null } | null
+  stripe_customer_id: string
+  licencias: License[]
+  pagos: Payment[]
 }
 
 export type Role = 'superusuario' | 'cliente'
@@ -90,4 +117,5 @@ export type MyPlan = {
   >
   licencia: License | null
   pagos: Payment[]
+  tiene_cliente_stripe: boolean
 }

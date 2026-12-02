@@ -6,9 +6,10 @@ type ModalProps = {
   subtitle?: string
   onClose: () => void
   children: ReactNode
+  size?: 'md' | 'lg'
 }
 
-export function Modal({ title, subtitle, onClose, children }: ModalProps) {
+export function Modal({ title, subtitle, onClose, children, size = 'md' }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -20,7 +21,7 @@ export function Modal({ title, subtitle, onClose, children }: ModalProps) {
       ref={dialogRef}
       onClose={onClose}
       aria-label={title}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl p-0 shadow-2xl"
+      className={`m-auto w-[calc(100%-2rem)] rounded-3xl p-0 shadow-2xl ${size === 'lg' ? 'max-w-3xl' : 'max-w-lg'}`}
     >
       <div className="p-6 sm:p-8">
         <div className="flex items-start justify-between gap-4">
@@ -32,7 +33,7 @@ export function Modal({ title, subtitle, onClose, children }: ModalProps) {
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label="Cerrar"
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+            className="rounded-lg p-1 text-slate-500 hover:bg-canvas"
           >
             <CloseIcon />
           </button>

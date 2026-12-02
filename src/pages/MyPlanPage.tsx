@@ -1,3 +1,4 @@
+import { SubscriptionManager } from '../components/subscription/SubscriptionManager'
 import { DataTable, type Column } from '../components/ui/DataTable'
 import { ExternalLinkIcon } from '../components/ui/Icons'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -7,7 +8,7 @@ import { cardClass, primaryButtonClass, secondaryButtonClass } from '../componen
 import { useState } from 'react'
 import { errorMessage } from '../lib/api'
 import { formatDate, formatDateTime, formatMoney } from '../lib/format'
-import { useMyPlan, usePlans, useRestaurantAccess } from '../lib/queries'
+import { useBillingPortal, useMyPlan, useMySubscription, usePlans, useRestaurantAccess } from '../lib/queries'
 import type { MyPlan, Payment } from '../lib/types'
 
 const PAYMENT_COLUMNS: Column<Payment>[] = [
@@ -78,11 +79,36 @@ function OpenRestaurantButton() {
   )
 }
 
+function BillingPortalButton({ enabled }: { enabled: boolean }) {
+  const portal = useBillingPortal()
+  if (!enabled) return null
+  return (
+    <div className="mt-6 border-t border-slate-100 pt-5">
+      <button
+        type="button"
+        disabled={portal.isPending}
+        onClick={() => portal.mutate(undefined, { onSuccess: (url) => window.location.assign(url) })}
+        className={secondaryButtonClass}
+      >
+        <ExternalLinkIcon className="size-4" />
+        {portal.isPending ? 'Abriendo Stripe…' : 'Método de pago y facturas'}
+      </button>
+      <p className="mt-2 text-xs text-slate-500">Se abre el portal seguro de Stripe y vuelves aquí al terminar.</p>
+      {portal.isError && (
+        <p role="alert" className="mt-2 text-xs font-semibold text-brand-dark">
+          {errorMessage(portal.error)}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function PlanContent({ data }: { data: MyPlan }) {
   const plans = usePlans()
+  const subscription = useMySubscription()
   const { restaurante, licencia, pagos } = data
   const planId = licencia?.plan ?? restaurante.plan_id
-  const plan = plans.data?.find((option) => option.id === planId)
+  const plan = plans.data?.find((option) => option.codigo === planId)
   const annual = restaurante.billing_cycle === 'annual'
 
   return (
@@ -108,17 +134,28 @@ function PlanContent({ data }: { data: MyPlan }) {
           <Field label="Próxima renovación" value={licencia ? formatDate(licencia.fecha_vencimiento) : '-'} />
         </dl>
 
-        <div className="mt-6 border-t border-slate-200 pt-5">
-          <button type="button" disabled className={secondaryButtonClass}>
-            Gestionar suscripción
-          </button>
-          <p className="mt-2 text-xs text-slate-500">
-            Pronto podrás cambiar de plan y actualizar tu método de pago desde aquí.
+        {licencia?.cancelar_al_vencer && (
+          <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Cancelaste tu suscripción: sigue activa hasta el {formatDate(licencia.fecha_vencimiento)}.
           </p>
-        </div>
+        )}
+        <BillingPortalButton enabled={data.tiene_cliente_stripe} />
       </section>
 
-      <section className={`p-6 ${cardClass}`}>
+      <section className={`p-6 lg:col-span-2 ${cardClass}`}>
+        <h2 className="text-base font-bold text-slate-900">Cambiar o cancelar mi plan</h2>
+        <p className="mt-1 mb-5 text-sm text-slate-500">Elige otro plan o ciclo de cobro. El cambio se aplica en Stripe al instante.</p>
+        <SubscriptionManager
+          currentPlan={planId}
+          currentCycle={restaurante.billing_cycle}
+          periodEnd={licencia?.fecha_vencimiento ?? null}
+          cancelScheduled={licencia?.cancelar_al_vencer ?? false}
+          hasSubscription={Boolean(licencia?.stripe_subscription_id) && licencia?.estado !== 'cancelada'}
+          mutation={subscription}
+        />
+      </section>
+
+      <section className={`p-6 lg:col-start-3 lg:row-start-1 ${cardClass}`}>
         <h2 className="text-base font-bold text-slate-900">Tu restaurante</h2>
         <dl className="mt-4 space-y-3">
           <Field label="Nombre" value={restaurante.nombre} />
@@ -146,7 +183,7 @@ export function MyPlanPage() {
   const myPlan = useMyPlan()
   return (
     <>
-      <PageHeader eyebrow="Tu suscripción" title="Mi Plan" subtitle="Tu plan, tu licencia y tus pagos de DeliSmart." />
+      <PageHeader eyebrow="Mi Plan" title="Mi Plan" subtitle="Tu plan, tu licencia y tus pagos de DeliSmart." />
       <QueryBoundary query={myPlan}>{(data) => <PlanContent data={data} />}</QueryBoundary>
     </>
   )

@@ -1,6 +1,19 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './api'
-import type { License, Metrics, MyPlan, Page, Payment, Plan, Profile, Tenant } from './types'
+import type {
+  BillingCycle,
+  License,
+  Metrics,
+  MyPlan,
+  Page,
+  Payment,
+  Plan,
+  PlanId,
+  PlanInput,
+  Profile,
+  Tenant,
+  TenantDetail,
+} from './types'
 
 export type ListParams = { page: number; search: string; estado?: string }
 
@@ -56,7 +69,76 @@ export function usePlans() {
   return useQuery({
     queryKey: ['plans'],
     queryFn: async () => (await api.get<Plan[]>('/plans/')).data,
-    staleTime: Infinity,
+    staleTime: 60_000,
+  })
+}
+
+export function useSavePlan() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ codigo, values, isNew }: { codigo: PlanId; values: Partial<PlanInput>; isNew: boolean }) =>
+      isNew ? api.post('/plans/', values) : api.patch(`/plans/${codigo}/`, values),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['plans'] }),
+  })
+}
+
+export function useDeletePlan() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (codigo: PlanId) => api.delete(`/plans/${codigo}/`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['plans'] }),
+  })
+}
+
+export function useTenantDetail(id: number) {
+  return useQuery({
+    queryKey: ['tenants', id, 'detalle'],
+    queryFn: async () => (await api.get<TenantDetail>(`/tenants/${id}/detalle/`)).data,
+  })
+}
+
+export type SubscriptionAction =
+  | { kind: 'change'; plan_id: PlanId; billing_cycle: BillingCycle }
+  | { kind: 'cancel'; inmediato?: boolean }
+  | { kind: 'resume' }
+
+function subscriptionRequest(base: string, action: SubscriptionAction) {
+  if (action.kind === 'change') return api.post(`${base}change/`, { plan_id: action.plan_id, billing_cycle: action.billing_cycle })
+  if (action.kind === 'cancel') return api.post(`${base}cancel/`, { inmediato: action.inmediato ?? false })
+  return api.post(`${base}resume/`)
+}
+
+/** Acciones del superusuario sobre la suscripción de un restaurante. */
+export function useTenantSubscription(id: number) {
+  const invalidate = useInvalidate()
+  const paths = { change: 'cambiar-plan', cancel: 'cancelar-suscripcion', resume: 'reanudar-suscripcion' }
+  return useMutation({
+    mutationFn: (action: SubscriptionAction) => {
+      const body =
+        action.kind === 'change'
+          ? { plan_id: action.plan_id, billing_cycle: action.billing_cycle }
+          : action.kind === 'cancel'
+            ? { inmediato: action.inmediato ?? false }
+            : {}
+      return api.post(`/tenants/${id}/${paths[action.kind]}/`, body)
+    },
+    onSuccess: invalidate,
+  })
+}
+
+/** Cambio, cancelación y reanudación del plan desde Mi Plan. */
+export function useMySubscription() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (action: SubscriptionAction) => subscriptionRequest('/my-plan/', action),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-plan'] }),
+  })
+}
+
+/** Customer Portal de Stripe: tarjeta, datos de facturación y facturas. */
+export function useBillingPortal() {
+  return useMutation({
+    mutationFn: async () => (await api.post<{ url: string }>('/my-plan/portal/')).data.url,
   })
 }
 

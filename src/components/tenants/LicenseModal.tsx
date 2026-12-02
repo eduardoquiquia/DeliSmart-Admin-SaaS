@@ -37,8 +37,8 @@ export function LicenseModal({ license, restaurant, onClose }: LicenseModalProps
         <label className="block text-sm font-medium text-slate-800">
           Plan
           <select value={plan} onChange={(event) => setPlan(event.target.value as PlanId)} className={inputClass}>
-            {(plans.data ?? [{ id: license.plan, nombre: license.plan, precio_mensual: '0' }]).map((option) => (
-              <option key={option.id} value={option.id}>
+            {(plans.data ?? [{ codigo: license.plan, nombre: license.plan, precio_mensual: '0' }]).map((option) => (
+              <option key={option.codigo} value={option.codigo}>
                 {option.nombre}
                 {plans.data ? `: ${formatMoney(option.precio_mensual)} /mes` : ''}
               </option>
@@ -68,7 +68,7 @@ export function LicenseModal({ license, restaurant, onClose }: LicenseModalProps
           </select>
         </label>
 
-        <p className="rounded-lg bg-slate-100 px-3 py-2.5 text-sm text-slate-600">
+        <p className="rounded-xl bg-canvas px-3 py-2.5 text-sm text-slate-600">
           Estos cambios son internos: no modifican el cobro de la suscripción en Stripe.
         </p>
 

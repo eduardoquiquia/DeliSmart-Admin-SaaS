@@ -5,6 +5,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { LicensesPage } from './pages/LicensesPage'
 import { MyPlanPage } from './pages/MyPlanPage'
 import { PaymentsPage } from './pages/PaymentsPage'
+import { PlansPage } from './pages/PlansPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { TenantsPage } from './pages/TenantsPage'
 
@@ -17,6 +18,7 @@ export default function App() {
           <Route element={<RequireRole role="superusuario" />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/tenants" element={<TenantsPage />} />
+            <Route path="/planes" element={<PlansPage />} />
             <Route path="/licencias" element={<LicensesPage />} />
             <Route path="/pagos" element={<PaymentsPage />} />
             <Route path="/configuracion" element={<SettingsPage />} />
